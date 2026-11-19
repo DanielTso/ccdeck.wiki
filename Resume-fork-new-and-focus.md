@@ -45,7 +45,7 @@ mode = "tmux-split"
 
 ## A running session is never resumed twice
 
-If the selected session has a live process, ccdeck does not start `claude --resume` for it. Two Claude Code processes on one session would both write to the same transcript.
+If the selected session has a live process, ccdeck does not start `claude --resume` for it: it refuses rather than start a second process for a session that is already running.
 
 - `enter` focuses the running session instead.
 - `f` shows `... is running ...; fork it once it has ended`. Let the session end first, then fork it.
