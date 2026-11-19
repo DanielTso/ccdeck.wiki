@@ -16,7 +16,7 @@ No. It never sends prompts and never approves permission requests. You chat and 
 
 ## Does it work on macOS?
 
-Release archives are built for macOS (amd64 and arm64), but the macOS paths are untested. There is no `/proc` on macOS, so ccdeck can only check that a registered process id exists: a stale registry file can show a dead session as running, and Focus is unavailable. Linux, including WSL2, is the primary target. There are no Windows builds. See [Installation](Installation).
+Release archives are built for macOS (amd64 and arm64), and the test suite runs on macOS in CI, but the dashboard has not been used interactively on a Mac. There is no `/proc` on macOS, so ccdeck can only check that a registered process id exists: a stale registry file can show a dead session as running, and Focus is unavailable. Linux, including WSL2, is the primary target. There are no Windows builds. See [Installation](Installation).
 
 ## Does it work without tmux?
 

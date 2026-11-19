@@ -9,7 +9,7 @@ After this page you have `ccdeck` on your `PATH`, know how to check that it can 
 - `tmux` is optional. It is needed only for the `tmux-window` and `tmux-split` resume modes and for focusing a running session. See [Resume, fork, new and focus](Resume-fork-new-and-focus).
 - Go 1.27.4 or newer, only if you install with `go install` or build from source (this is the `go` line in `go.mod`).
 
-Linux is the primary target, WSL2 included. Release archives are also built for macOS, but the macOS paths are untested; on macOS there is no `/proc`, so a stale registry file can show a dead session as running and Focus is unavailable. There are no Windows builds.
+Linux is the primary target, WSL2 included. Release archives are also built for macOS, and the test suite runs on macOS in CI, but the dashboard has not been used interactively on a Mac; on macOS there is no `/proc`, so a stale registry file can show a dead session as running and Focus is unavailable. There are no Windows builds.
 
 ## Install
 
