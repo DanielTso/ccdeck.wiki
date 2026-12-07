@@ -10,10 +10,10 @@ ccdeck doctor
 
 ## Reading `ccdeck doctor`
 
-This is the top of its output, run against a small synthetic Claude directory:
+This is the Claude Code and Antigravity CLI sections from `ccdeck doctor` run against small synthetic directories:
 
 ```text
-ccdeck v0.1.1 (e4cb885)
+ccdeck v0.4.1 (e4cb885)
 
 Claude directory  ~/.claude
   projects       2 directories, 2 session transcripts
@@ -33,40 +33,55 @@ Index
   warnings       none
 ```
 
+And below the Live sessions and Status-line meter blocks, the Antigravity CLI block:
+
+```text
+Antigravity CLI directory  ~/.gemini/antigravity-cli
+  brain          2 session transcripts
+  sessions       2
+  transcripts    2 files read
+  lines          18 read, 0 malformed and skipped
+  scan time      1ms
+  watching       5 directories
+  warnings       none
+```
+
 | Line | What it tells you |
 | --- | --- |
-| `Claude directory` | The directory ccdeck is reading. Wrong directory is the most common cause of an empty list |
-| `projects`, `sessions`, `history` | What is in it. `unreadable: ...` means a path is missing or not readable |
+| `Claude directory` / `Antigravity CLI directory` | The directories ccdeck is reading. Wrong directory is the most common cause of an empty list |
+| `projects`, `sessions`, `history`, `brain` | What is in them. `unreadable: ...` means a path is missing or not readable; `brain  not found` means the Antigravity CLI directory has no `brain/` conversations yet |
 | `sessions ... with a live process` | Registry files Claude Code wrote, and how many belong to a process that still runs |
-| `model catalog` | How many models have a known context-window size. A model missing here shows a token count with no percentage |
+| `model catalog` | How many Claude Code models have a known context-window size. Missing models show a token count with no percentage |
 | `prices` | How many models have a price, and in which file. A model without a price shows no cost |
-| `transcripts` | Files read, and how many were continued from the cache instead of re-read. A second run should show most of them continued |
+| `transcripts` | Files read, and (for Claude Code) how many were continued from the cache instead of re-read. A second run should show most of them continued |
 | `lines ... malformed and skipped` | Lines ccdeck could not parse. A few are normal; many mean a format changed |
 | `scan time` | How long the scan took |
 | `watching` | Directories watched for changes, or `unavailable: polling only` |
-| `warnings` | Anything the index logged. `none` is good |
+| `warnings` | Anything the store logged. `none` is good |
 
-Further down are the live sessions, the [status-line meter](Status-line-meter) block, `tmux`, `claude`, `resume mode`, `config` and `colour profile` lines. The Live sessions block lists project paths and session ids, so scrub it before you paste doctor output into an issue.
+Further down are `tmux`, `claude`, `agy`, `resume mode`, `tab launcher`, `config` and `colour profile` lines. The Live sessions block lists project paths and session ids, so scrub it before you paste doctor output into an issue.
+
+If `HOME` is unset, `ccdeck doctor` still completes both the Claude and Antigravity CLI sections—reporting `not run` for whichever directory needs `$HOME` unless `--claude-dir`/`CLAUDE_CONFIG_DIR` or `--agy-dir`/`ANTIGRAVITY_CLI_DIR` is set, and reporting `state  unavailable: no home directory` for the meter unless `XDG_STATE_HOME` is an absolute path.
 
 ## No sessions shown
 
-**Run** `ccdeck doctor` and read the `Claude directory` block.
+**Run** `ccdeck doctor` and read both the `Claude directory` and `Antigravity CLI directory` blocks.
 
-- `projects  0 directories`, or `unreadable`: ccdeck is looking in the wrong place. The first line names the directory. ccdeck reads `--claude-dir`, else `$CLAUDE_CONFIG_DIR`, else `~/.claude`. If Claude Code runs with a different `CLAUDE_CONFIG_DIR`, give ccdeck the same: `ccdeck --claude-dir /path/to/dir`.
-- `Error: index: cannot read the Claude directory ...`: the directory does not exist or cannot be read. ccdeck reports an error rather than an empty list.
-- `projects` shows transcripts but the list is empty: look at the header of the Sessions view. It shows the scope and sort, such as `all · recent`. If it says `live` or `ended`, press `a` to cycle back to `all`. A filter you typed with `/` also hides rows; `esc` clears it.
-- You have never used Claude Code in that directory: there is nothing to show. `ccdeck --demo` shows the dashboard on invented data.
+- `projects  0 directories`, `brain  not found`, or `unreadable`: ccdeck is looking in the wrong place. ccdeck reads `--claude-dir`, else `$CLAUDE_CONFIG_DIR`, else `~/.claude` for Claude Code, and `--agy-dir`, else `$ANTIGRAVITY_CLI_DIR`, else `~/.gemini/antigravity-cli` for Antigravity CLI. Pass `--claude-dir /path/to/dir` or `--agy-dir /path/to/dir` if yours live elsewhere.
+- When neither `--claude-dir` nor `--agy-dir` is passed, either default directory may be missing as long as at least one exists. Passing an explicit `--claude-dir` or `--agy-dir` that does not exist or cannot be read (or having neither default directory) is an error rather than an empty list.
+- `projects` or `brain` shows transcripts but the list is empty: look at the header of the Sessions view. It shows the scope and sort, such as `all · recent`. If it says `live` or `ended`, press `a` to cycle back to `all`. A filter you typed with `/` also hides rows; `esc` clears it.
+- You have never run Claude Code or Antigravity CLI in that directory: there is nothing to show. `ccdeck --demo` shows the dashboard on invented data.
 
-## Numbers look wrong after a Claude Code update
+## Numbers look wrong after a CLI update
 
-**Run** `ccdeck doctor` and read `Index` and the `prices` and `model catalog` lines.
+**Run** `ccdeck doctor` and read `Index`, the `Antigravity CLI directory` block, and the `prices` and `model catalog` lines.
 
-- `lines ... N malformed and skipped` with a large N, `tokens` of zero, sessions missing, or dashes where figures used to be: Claude Code probably changed a file format. ccdeck decodes tolerantly (unknown line types and fields are ignored, a malformed line is skipped and counted), so it degrades instead of failing. The formats were observed with Claude Code 2.1.328; see [Architecture](Architecture).
-- Context shows a token count but no percentage: the model is not in the `model catalog` count. Claude Code's catalog has no entry for it.
-- Cost shows `—`: a model used in the session has no price (`prices` line), or the session used a fast or long-prompt tier with no rates. Add a price under `[prices]`; see [Cost and context](Cost-and-context).
-- Figures are stale or inconsistent after an upgrade of ccdeck: the cache may be from another version. ccdeck ignores a cache whose format differs, so this is rare. You can force a full re-read by removing it: `rm -r ~/.cache/ccdeck`. It holds derived numbers only.
+- `lines ... N malformed and skipped` with a large N, `tokens` of zero, sessions missing, or dashes where figures used to be: Claude Code or Antigravity CLI probably changed a file format. ccdeck decodes tolerantly (unknown line types and fields are ignored, a malformed line is skipped and counted), so it degrades instead of failing. The Claude formats were observed with Claude Code 2.1.328; see [Architecture](Architecture).
+- Context shows a token count but no percentage: for Claude Code, the model is not in `cache/model-catalog/*.json`; for `agy`, the model prefix is not in `internal/agy/models.go`.
+- Cost shows `—`: a model used in the session has no price (`prices` line, or `[prices]` in `config.toml` for `agy` sessions), or a Claude Code session used a fast or long-prompt tier with no rates. Add a price under `[prices]`; see [Cost and context](Cost-and-context).
+- Figures are stale or inconsistent after an upgrade of ccdeck: the Claude index cache may be from another version. ccdeck ignores a cache whose format differs, so this is rare. You can force a full re-read by removing it: `rm -r ~/.cache/ccdeck`. It holds derived numbers only.
 
-If a new Claude Code release broke something, open an issue on the [repository](https://github.com/DanielTso/ccdeck/issues) with the `Claude directory` and `Index` blocks of `ccdeck doctor` (not the Live sessions block) and the Claude Code version.
+If a new Claude Code or Antigravity CLI release broke something, open an issue on the [repository](https://github.com/DanielTso/ccdeck/issues) with the `Claude directory`, `Index`, and `Antigravity CLI directory` blocks of `ccdeck doctor` (not the Live sessions block) and the CLI version.
 
 ## Colours look wrong
 
@@ -86,40 +101,42 @@ colour profile    TrueColor (TERM=xterm-256color COLORTERM=truecolor NO_COLOR=-)
 
 **Run** `ccdeck doctor` and read `sessions` (registry files and how many have a live process) and the `Live sessions` block.
 
-Status comes from the registry file Claude Code writes for each running process, `sessions/<pid>.json`. ccdeck treats a session as live only if that process exists and, on Linux, its start time matches the one recorded in the file. A registry file can outlive its process; the start-time check is what stops a stale file from showing a dead session as running.
-
-- `ended` is shown when no live process owns the session. A session running under a different Claude directory than the one ccdeck reads appears as ended.
-- `unknown` means a live process whose registry status is not `busy`, `idle` or `waiting`. Claude Code may have added a status ccdeck does not know.
-- On macOS there is no `/proc`: ccdeck can only check that the recorded pid exists, so a stale registry file can show a dead session as running.
-- A status looks a moment behind: ccdeck watches the directory and also polls every 2 seconds; the status changes when Claude Code rewrites the file.
+- **Claude Code:** status comes from `sessions/<pid>.json`. ccdeck treats a session as live only if that process exists and, on Linux, its start time matches the one recorded in `/proc/<pid>/stat` (stopping stale files from showing dead sessions as running). On macOS there is no `/proc`, so ccdeck can only check that the recorded pid exists and a stale registry file can show a dead session as running. `unknown` means a live process whose registry status is not `busy`, `idle` or `waiting`.
+- **Antigravity CLI (`agy`):** on Linux (`/proc`) and macOS (`ps`), ccdeck checks for a live, non-zombie `agy` process. When one is running, sessions with trailing `RUNNING` status (within 30 minutes) or recent activity show as `busy` (running or active within 15 seconds) or `idle` (active within 5 minutes). On other OSes (such as FreeBSD), `agy` live process detection is inactive, so `agy` sessions appear as `ended`.
+- `ended` is shown when no live process owns the session. A session running under a different Claude or Antigravity directory than the ones ccdeck reads appears as ended.
+- A status looks a moment behind: ccdeck watches the directories and also polls every 2 seconds.
 
 ## Resume does nothing or opens in the wrong place
 
-**Run** `ccdeck doctor` and read the `tmux`, `claude` and `resume mode` lines:
+**Run** `ccdeck doctor` and read the `tmux`, `claude`, `agy`, `resume mode`, and `tab launcher` lines:
 
 (Paths and versions will differ on your machine.)
 
 ```text
 tmux              tmux 3.4 (/usr/bin/tmux); inside tmux: no
 claude            /usr/local/bin/claude
+agy               /usr/local/bin/agy
 resume mode       auto, which means suspend here
+tab launcher      none detected (set TMUX, WT_SESSION, WEZTERM_PANE or KITTY_LISTEN_ON for detached tabs)
 ```
 
 A failed launch puts a message in the status line at the bottom of the dashboard and starts nothing. The messages are listed on [Resume, fork, new and focus](Resume-fork-new-and-focus#when-a-launch-fails).
 
-- `claude binary not found`: `claude` is not on the `PATH` ccdeck runs with. Fix the `PATH`, or set `resume.claude` to a full path.
+- `claude binary not found` or `agy binary not found`: the binary is not on the `PATH` ccdeck runs with. Fix `PATH`, or set `[resume] claude` or `[resume] agy` to a full path.
 - `project directory unavailable`: the session's directory was moved or deleted.
+- `f` (fork) fails on an `agy` session: `--fork-session` is supported for ended Claude Code sessions only.
+- `tab launcher  none detected` (or `mode = "tab"` fails): native tab launching checks for `$TMUX`, Windows Terminal/WSL (`$WT_SESSION` via `wt.exe` + `wsl.exe`), WezTerm (`$WEZTERM_PANE`), Kitty (`$KITTY_LISTEN_ON`), or GUI terminals (`gnome-terminal`, `konsole`, `xfce4-terminal`) when `DISPLAY` or `WAYLAND_DISPLAY` is set. Without one of those, `auto` falls back to `suspend` and `tab` returns an error.
 - `tmux not available: mode "..." only works inside tmux`: `resume.mode` is `tmux-window` or `tmux-split` and you are not inside tmux. Start ccdeck inside tmux or change the mode.
-- Nothing visible happens inside tmux: with `auto` the session opens in a new tmux window, and the dashboard stays where it is. Look at the tmux status bar for the new window, or use `tmux-split` to see it beside the dashboard.
-- It took over the whole terminal: that is `suspend`, which is what `auto` means outside tmux. When `claude` exits, the dashboard comes back.
+- Nothing visible happens inside tmux: with `auto` or `tab` inside tmux, the session opens in a new tmux window while the dashboard stays where it is. Look at the tmux status bar for the new window, or use `tmux-split` to see it beside the dashboard.
+- It took over the whole terminal: that is `suspend`, which is what `auto` falls back to outside tmux and supported tab terminals. When `claude` or `agy` exits, the dashboard comes back.
 - `enter` on a running session does not resume it: by design. It focuses the session instead. `f` is refused until the session has ended.
-- The wrong account or sessions in the resumed `claude`: ccdeck passes `CLAUDE_CONFIG_DIR` to `claude` when it reads a directory other than `~/.claude`. Check which directory ccdeck is reading.
+- The wrong account or sessions in the resumed CLI: ccdeck passes `CLAUDE_CONFIG_DIR` or `ANTIGRAVITY_CLI_DIR` when reading a non-default directory. Check which directories `ccdeck doctor` reports.
 
 ### Focus says "no current client"
 
 Focus switches your tmux client to the pane where a session runs. If tmux has no client to switch, it answers `no current client`, and ccdeck shows tmux's own message after its error. That is tmux's wording, not ccdeck's. It typically means the tmux session ccdeck runs in is not attached to a terminal, for example one started with `tmux new-session -d` and never attached. Attach to it (`tmux attach`) and run ccdeck in the attached window.
 
-When there is no tmux message and the status line instead says the session `is already running ... it cannot be reached from here`, ccdeck found no pane for it: you are not inside tmux, or `claude` runs in a terminal that this tmux server does not know. Focus needs ccdeck inside tmux, `tmux` on `PATH`, Linux (it reads `/proc`), and the session in a pane of the same tmux server.
+When there is no tmux message and the status line instead says the session `is already running ... it cannot be reached from here`, ccdeck found no pane for it: you are not inside tmux, or the session runs in a terminal that this tmux server does not know. Focus works inside tmux on both Linux (`/proc`) and macOS (`ps`) when the session runs in a pane of the same tmux server.
 
 ## The meter is not feeding
 
@@ -131,11 +148,11 @@ When there is no tmux message and the status line instead says the session `is a
 | `feeding  no: none of the N live sessions has reported` | Reports may exist, but none is newer than the start of any live session |
 | `feeding  unknown: no live session to check` | Nothing is running to test against. Start Claude Code and run doctor again |
 | `state ... unreadable` | The state directory cannot be read: check its permissions |
-| `state  unavailable: no home directory` | ccdeck cannot work out where to put its state; set `XDG_STATE_HOME` to an absolute path |
+| `state  unavailable: no home directory` | ccdeck cannot work out where to put its state (`HOME` is unset); set `XDG_STATE_HOME` to an absolute path |
 
 Things to check:
 
-1. The setting is in the `settings.json` Claude Code actually uses, with `"type": "command"`. `doctor` prints the exact snippet when the meter is not feeding.
+1. The setting is in the `settings.json` Claude Code actually uses, with `"type": "command"`. `doctor` prints the exact snippet when the meter is not feeding. (The meter applies to Claude Code sessions only, not `agy`.)
 2. `ccdeck` is on the `PATH` Claude Code runs with. If not, use the full path in `command`.
 3. The helper itself works: `echo '{}' | ccdeck statusline` should print a line (`ccdeck`) and exit 0.
 4. A different settings file (a project's or a local one) does not set its own `statusLine`. Claude Code's documentation says which settings file wins.
@@ -143,6 +160,19 @@ Things to check:
 6. You are reading the same Claude directory that the sessions use. Reports only count for sessions in the directory ccdeck reads.
 
 If rate limits are missing but context and cost are fed, the account may not report any: see the limits in [Status-line meter](Status-line-meter#limits). If context shows `—` right after a compaction, that is expected.
+
+## Markdown reader (`M`) does not list or open a file
+
+Pressing `M` in `1 Sessions` extracts existing regular `.md` files referenced in the selected session's conversation:
+
+- **Relative path confinement:** relative `.md` paths are resolved relative to the session's `projectDir` and must stay inside `projectDir` after resolving symlinks. Paths that escape via `..` or through intermediate directory symlinks are ignored.
+- **Regular-file and `2 MiB` limit:** symlinks, FIFOs, directories, and special files are rejected via pre- and post-open regular-file checks, and files larger than `2 MiB` (`2,097,152` bytes) cannot be opened in the Markdown tab.
+
+## Self-update (`ccdeck update`)
+
+- **`ccdeck is already up to date` on a newer local build:** `ccdeck update` refuses to downgrade when the running binary has a newer SemVer or `git describe` ahead-of-tag version (such as `v0.4.1-3-g...`) than the latest GitHub release. Pass `--version vX.Y.Z` to install a specific release tag explicitly.
+- **Permission denied replacing the binary:** if `ccdeck` is installed in a system directory such as `/usr/local/bin`, run `sudo ccdeck update` or reinstall into `~/.local/bin` via `install.sh`.
+- **HTTPS or checksum errors:** `ccdeck update` rejects non-HTTPS URLs/redirects and aborts without touching the binary if `checksums.txt` does not match.
 
 ## Slow start
 

@@ -3,13 +3,14 @@
 After this page you know every ccdeck command and flag, and can script against `ccdeck list --json`.
 
 ```text
-ccdeck                       the dashboard
+ccdeck                                       the dashboard
 ccdeck list [--json] [--live]
-ccdeck show <id> [--json] [-n N | --entries N]
+ccdeck show <id> [--json | --markdown] [-n N | --entries N]
 ccdeck doctor
 ccdeck statusline [--wrap '<command>'] [--wrap-timeout D]
-ccdeck version               also: ccdeck -v, ccdeck --version
-ccdeck completion <shell>    bash, zsh, fish or powershell
+ccdeck update [--check] [--version TAG]
+ccdeck version                               also: ccdeck -v, ccdeck --version
+ccdeck completion [bash|zsh|fish|powershell]
 ```
 
 A command that fails prints `Error: ...` and exits with status 1.
@@ -20,10 +21,11 @@ A command that fails prints `Error: ...` and exits with status 1.
 
 | Flag | Meaning | Example |
 | --- | --- | --- |
-| `--claude-dir DIR` | Claude Code directory. Default: `$CLAUDE_CONFIG_DIR`, else `~/.claude`. A directory that does not exist or cannot be read is an error (`doctor` still reports on it) | `ccdeck list --claude-dir ~/.claude-work` |
+| `--claude-dir DIR` | Claude Code directory. Default: `$CLAUDE_CONFIG_DIR`, else `~/.claude`. A directory named here that does not exist or cannot be read is an error (`doctor` still reports on it) | `ccdeck list --claude-dir ~/.claude-work` |
+| `--agy-dir DIR` | Antigravity CLI directory. Default: `$ANTIGRAVITY_CLI_DIR`, else `~/.gemini/antigravity-cli`. A directory named here that does not exist or cannot be read is an error (`doctor` still reports on it). When neither `--claude-dir` nor `--agy-dir` is set, either default directory may be missing as long as at least one exists | `ccdeck list --agy-dir ~/.gemini/agy-work` |
 | `--config FILE` | Config file. Default: `$XDG_CONFIG_HOME/ccdeck/config.toml`. A file named here must exist | `ccdeck --config ~/ccdeck-test.toml` |
 | `--theme NAME` | Colour theme, overriding the config file. Used by the dashboard only | `ccdeck --theme contrast` |
-| `--demo` | Use invented data and read nothing from the Claude directory. `doctor` ignores it and says so | `ccdeck --demo` |
+| `--demo` | Use invented data and read nothing from the Claude or Antigravity CLI directories. `doctor` ignores it and says so | `ccdeck --demo` |
 | `-h`, `--help` | Help for the command | `ccdeck show --help` |
 
 `ccdeck -v` and `ccdeck --version` are shorthand for `ccdeck version`.
@@ -39,11 +41,11 @@ ccdeck --claude-dir ~/.claude-work --theme tidepool
 
 ## `ccdeck list`
 
-Prints sessions, most recently active first, as a table.
+Prints sessions from both Claude Code and Antigravity CLI, most recently active first, as a table.
 
 | Flag | Meaning |
 | --- | --- |
-| `--live` | Only sessions a running process owns |
+| `--live` | Only sessions a running process owns (includes live `agy` sessions on Linux and macOS) |
 | `--json` | Print the sessions as a JSON array instead of a table |
 
 ```sh
@@ -69,7 +71,7 @@ ID        STATUS   ACTIVE  MODEL                      CONTEXT  TOKENS  COST    P
 ccdeck list --json
 ```
 
-Prints a JSON array with one object per session. Fields include `id`, `title`, `projectDir`, `path`, `gitBranch`, `model`, `lastPrompt`, `startedAt`, `lastActivity`, `turns`, `messages`, `toolCalls`, `usage` (tokens per model and price tier), `contextTokens`, `contextWindow`, `costUSD`, `costKind`, `live` (present only for a running session: `pid`, `name`, `kind`, `status`, `waitingFor`, `startedAt`, `statusSince`), `meter` (what the status-line meter last reported, when there is one), `recent` and `subagents`.
+Prints a JSON array with one object per session (`core.Session`). Fields include `id`, `source` (`"claude"` or `"agy"`), `title`, `projectDir`, `path`, `gitBranch`, `model`, `lastPrompt`, `startedAt`, `lastActivity`, `turns`, `messages`, `toolCalls`, `usage` (tokens per model and price tier), `contextTokens`, `contextWindow`, `costUSD`, `costKind`, `live` (present only for a running session: `pid`, `name`, `kind`, `status`, `waitingFor`, `startedAt`, `statusSince`, and optional `resources`: `cpuPercent`, `rssBytes`, `procCount`), `meter` (what the status-line meter last reported, when there is one), `recent` and `subagents`.
 
 `costKind` is one of:
 
@@ -82,13 +84,13 @@ Prints a JSON array with one object per session. Fields include `id`, `title`, `
 
 The JSON includes conversation-derived text such as `title` and `lastPrompt`. Look at it before pasting it into an issue or a chat.
 
-Piping it into another tool, here Python's standard library, to print the process id, status and title of each running session:
+Piping it into another tool, here Python's standard library, to print the source, process id, status and title of each running session:
 
 ```sh
 ccdeck list --json --live | python3 -c '
 import json, sys
 for s in json.load(sys.stdin):
-    print(s["live"]["pid"], s["live"]["status"], s["title"][:40])
+    print(s.get("source", ""), s["live"]["pid"], s["live"]["status"], s["title"][:40])
 '
 ```
 
@@ -102,6 +104,7 @@ Prints one session's summary followed by its most recent conversation entries.
 | --- | --- |
 | `-n`, `--entries N` | How many recent entries to show. Default 20; `0` for all |
 | `--json` | Print `{"session": ..., "entries": [...]}` |
+| `--markdown` | Print the session summary and entries as Markdown (`--json` and `--markdown` cannot be used together) |
 
 `<id>` may be any prefix that matches only one session; an ambiguous or unknown prefix is an error that says so.
 
@@ -111,6 +114,7 @@ ccdeck show 8c71 -n 2
 
 ```text
 session    8c71f0d2-3a4b-4c5d-9e6f-1a2b3c4d5e62
+source     claude
 title      Fix the flaky refund test in payments
 status     waiting: approve Bash: go test ./internal/payments/... -run TestRefund -count=200 -race
 process    pid 41388 orbit-api-4, waiting since 3m
@@ -129,7 +133,7 @@ tokens     claude-sonnet-5: 561k total, 90k fresh (in 624, out 10.9k, cache read
 06:17 claude  Now I want to run it 200 times with the race detector to be sure.
 ```
 
-The summary covers status, process, project, branch, model, start and last activity, turns, context, cost, the meter's last report, tokens per model and price tier (such as `claude-opus-5-5 (fast)`) and subagents. The output above is from `--demo`.
+The summary covers `source`, status, process, project, branch, model, start and last activity, turns, context, cost, the meter's last report, tokens per model and price tier (such as `claude-opus-5-5 (fast)`) and subagents. In plain text, `agy` sessions label assistant messages with `agy` instead of `claude`. The output above is from `--demo`.
 
 ## `ccdeck doctor`
 
@@ -142,10 +146,11 @@ ccdeck doctor
 It shows:
 
 - the Claude directory and what is in it: project directories and transcripts, registry files and how many have a live process, prompts in `history.jsonl`, models with a known context window, and models with a known price (from Claude Code's price cache, with how many have fast-mode and long-prompt rates, and from your config);
-- the result of one index scan: files read, how many were continued from the cache, lines read, malformed lines skipped, scan time, how many directories are watched (or "polling only"), the cache file, the price tiers in use, and any warnings;
+- the result of one Claude index scan: files read, how many were continued from the cache, lines read, malformed lines skipped, scan time, how many directories are watched (or "polling only"), the cache file, the price tiers in use, and any warnings;
 - the live sessions, with pid, status, model and context;
 - the [status-line meter](Status-line-meter): its state directory, whether it is feeding, the rate limits last reported, and the setting that enables it when it is not;
-- `tmux` (version, and whether you are inside it), the `claude` binary, the effective resume mode, the config file and whether it exists, and the terminal's colour profile.
+- the Antigravity CLI directory and what is in it: `brain/` transcripts, sessions and files read, lines read and malformed lines skipped, scan time, directory watches (or "polling only"), and any warnings;
+- `tmux` (version, and whether you are inside it), the `claude` and `agy` binaries, the effective resume mode, the detected `tab launcher`, the config file and whether it exists, and the terminal's colour profile.
 
 [Troubleshooting](Troubleshooting) explains how to read it. The Live sessions block contains project paths and session ids, so scrub it before sharing the output.
 
@@ -164,6 +169,23 @@ echo '{}' | ccdeck statusline
 
 It always exits 0 and always prints a line, whatever the input.
 
+## `ccdeck update`
+
+Self-updates `ccdeck` from GitHub Releases over HTTPS with SHA-256 verification against `checksums.txt` and atomic binary replacement.
+
+| Flag | Meaning |
+| --- | --- |
+| `--check` | Check whether a newer release is available without downloading or replacing the binary |
+| `--version TAG` | Install a specific release tag (for example `v0.4.1`) |
+
+```sh
+ccdeck update --check
+ccdeck update
+ccdeck update --version v0.4.1
+```
+
+Requests and redirects are restricted to HTTPS. Newer SemVer or `git describe` ahead-of-tag builds are not downgraded unless `--version` is passed explicitly.
+
 ## `ccdeck version`
 
 ```sh
@@ -171,14 +193,14 @@ ccdeck version
 ```
 
 ```text
-ccdeck v0.1.1 (e4cb885)
+ccdeck v0.4.1 (e4cb885)
 ```
 
 The version and commit come from the build flags of `make install` and of the release archives. A plain `go install` takes them from the build information Go records in the binary; a build from a checkout with uncommitted changes is marked `-dirty`.
 
-## `ccdeck completion <shell>`
+## `ccdeck completion [bash|zsh|fish|powershell]`
 
-Prints a completion script for `bash`, `zsh`, `fish` or `powershell`, generated by the command-line library ccdeck uses. Each shell's `--help` shows how to load it.
+Prints a completion script for `bash`, `zsh`, `fish` or `powershell`, generated by the command-line library ccdeck uses. `ccdeck completion --help` shows how to load each shell's script.
 
 ```sh
 source <(ccdeck completion bash)

@@ -1,6 +1,8 @@
 # Status-line meter
 
-After this page you can turn on the opt-in meter, keep your existing status line while doing so, tell whether it is feeding, and turn it off again.
+After this page you can turn on Claude Code's opt-in meter, keep your existing status line while doing so, tell whether it is feeding, and turn it off again.
+
+> **Two different status lines:** This page covers `ccdeck statusline`, the opt-in helper that runs *inside Claude Code* to feed Claude Code's own context, cost, and rate-limit figures to the dashboard. It applies to Claude Code sessions only. For the dashboard's own bottom OS/burn-rate resource bar (which tracks live session count, process count, CPU %, RSS memory, 5-minute token burn rate, and max context % across both Claude Code and Antigravity CLI sessions), toggle `B` in the dashboard or configure `[status_line]` in [Configuration](Configuration).
 
 ## What it adds
 
@@ -12,7 +14,7 @@ Claude Code's files do not hold three things Claude Code itself knows:
 
 Claude Code hands all three to a status-line command on every refresh. `ccdeck statusline` is such a command: it records them for the dashboard and prints a status line. With it on:
 
-- the context and cost of a session are Claude Code's own, when its report is current (the preview says `Claude Code`, and the cost is `Claude Code's estimate`);
+- the context and cost of a Claude Code session are Claude Code's own, when its report is current (the preview says `Claude Code`, and the cost is `Claude Code's estimate`);
 - the top bar shows the tightest rate-limit window, such as `5h ▇ 84%! ↻1h12m` (window, gauge, use, time to reset);
 - the [Usage view](Views-and-keys#usage-3) lists every window.
 
@@ -34,7 +36,7 @@ The line it prints looks like this:
 Opus · ctx 42% · $1.23 · 5h 84%! resets in 1h11m
 ```
 
-It shows the model, context, cost and the tightest rate-limit window. It is fitted to the width Claude Code gives it (the terminal width less the four cells of padding Claude Code draws around it). A window or context at 80% or more is marked with `!`, and coloured red unless `NO_COLOR` is set.
+It shows the model, context, cost and the tightest rate-limit window. It is fitted to the width Claude Code gives it (`COLUMNS - 4`, leaving room for the two cells of padding Claude Code draws on each side) by dropping the reset time, then the cost, then the model. When a narrow width leaves only a long model name (with no context, cost, or rate-limit segments), it is truncated with `…` (for example `claude-op…`) rather than dropped to an empty line. A window or context at 80% or more is marked with `!`, and coloured red unless `NO_COLOR` is set or `TERM` is `dumb`.
 
 ## Keep your own status line
 

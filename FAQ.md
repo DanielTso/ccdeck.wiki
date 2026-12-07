@@ -2,25 +2,29 @@
 
 Short answers, each with a link to the page that covers the topic.
 
+## Does ccdeck support Antigravity CLI (`agy`) as well as Claude Code?
+
+Yes. ccdeck reads both Claude Code (`~/.claude`) and Antigravity CLI (`~/.gemini/antigravity-cli`) and merges sessions from both into one list sorted by last activity. Either default directory may be missing as long as at least one exists. It detects live `agy` sessions on both Linux and macOS, launches `agy --resume <id>`, and falls back to `agy` for `n` (new session) when `claude` is absent (`f` forking remains Claude Code–only). See [Command line](Command-line) and [Resume, fork, new and focus](Resume-fork-new-and-focus).
+
 ## Does ccdeck change my sessions?
 
-No. It reads the files Claude Code keeps and never writes to the Claude directory. When you resume, fork or start a session, ccdeck launches `claude` and Claude Code does its own writing, exactly as if you had typed the command. See [Privacy and safety](Privacy-and-safety) and [Resume, fork, new and focus](Resume-fork-new-and-focus).
+No. It is strictly read-only on agent directories: it never writes to `~/.claude`, `~/.gemini/antigravity-cli`, or any user settings or transcripts. When you resume, fork or start a session, ccdeck launches `claude` or `agy` and the CLI does its own writing, exactly as if you had typed the command. See [Privacy and safety](Privacy-and-safety) and [Resume, fork, new and focus](Resume-fork-new-and-focus).
 
-## Does it cost anything?
+## Does it cost anything or make network calls?
 
-ccdeck is free under the MIT licence. It makes no network connections and calls no API, so running it uses no tokens. The cost figures it shows are estimates of what Claude Code's usage would cost at list price. See [Cost and context](Cost-and-context).
+ccdeck is free under the MIT licence. Running the dashboard, `list`, `show`, `doctor`, and `statusline` makes zero network calls, sends no telemetry, and calls no API, so running it uses no tokens. The only command that touches the network is an explicit `ccdeck update` (or `ccdeck update --check`), which contacts GitHub Releases over HTTPS and verifies the archive's SHA-256 checksum. The cost figures shown are estimates of usage at list price. See [Cost and context](Cost-and-context) and [Privacy and safety](Privacy-and-safety).
 
 ## Can it send prompts or approve permissions?
 
-No. It never sends prompts and never approves permission requests. You chat and approve in Claude Code. ccdeck shows that a session is waiting (a `◆` glyph, a `WAITING` badge in the Live view, and `ccdeck · N waiting` in the terminal title) so that you know where to go. See [Views and keys](Views-and-keys).
+No. It never sends prompts and never approves permission requests. You chat and approve in Claude Code or Antigravity CLI. ccdeck shows that a session is waiting (a `◆` glyph, a `WAITING` badge in the Live view, and `ccdeck · N waiting` in the terminal title) so that you know where to go. See [Views and keys](Views-and-keys).
 
 ## Does it work on macOS?
 
-Release archives are built for macOS (amd64 and arm64), and the test suite runs on macOS in CI, but the dashboard has not been used interactively on a Mac. There is no `/proc` on macOS, so ccdeck can only check that a registered process id exists: a stale registry file can show a dead session as running, and Focus is unavailable. Linux, including WSL2, is the primary target. There are no Windows builds. See [Installation](Installation).
+Yes, with one caveat for Claude Code registry staleness. Release archives are built for macOS (amd64 and arm64), and the test suite runs on macOS in CI (though interactive testing has focused on Linux/WSL2). On macOS, live `agy` session detection, OS process-tree CPU/RSS resource sampling, and tmux `Focus` parent-PID lookup all work via direct-argv `ps`. Because macOS has no `/proc`, Claude Code `sessions/<pid>.json` checks can only verify that a registered PID exists, so a stale registry file can still show a dead Claude session as running. Linux (WSL2 included) remains the primary target; there are no Windows builds, though WSL2 in Windows Terminal supports native tab launching via `wt.exe` + `wsl.exe`. See [Installation](Installation).
 
 ## Does it work without tmux?
 
-Yes. tmux is optional. Without it, `enter` resumes a session in the same terminal: ccdeck steps aside and returns when `claude` exits. tmux adds one window per session and the Focus action that jumps to a running session. See [Resume, fork, new and focus](Resume-fork-new-and-focus).
+Yes. tmux is optional. Under the default `[resume] mode = "auto"`, if you are not in tmux, ccdeck opens a native terminal tab when running inside a supported terminal (`Windows Terminal`/WSL, `WezTerm`, `Kitty`, `gnome-terminal`, `konsole`, or `xfce4-terminal`), and otherwise steps aside (`suspend`) and returns when `claude` or `agy` exits. tmux adds `tmux-window`/`tmux-split` resume modes and the `Focus` action that jumps to a running session. Inside ccdeck itself, you can also open up to 6 persistent transcript and Markdown tabs (`4`..`9`) with `o`, `A`, and `M` without needing tmux. See [Resume, fork, new and focus](Resume-fork-new-and-focus) and [Views and keys](Views-and-keys).
 
 ## Why is my cost different from my bill?
 
@@ -28,35 +32,35 @@ An estimate is tokens multiplied by list prices. It does not model subscription 
 
 ## Why does ccdeck show a different context percentage than Claude Code?
 
-ccdeck computes it from the transcript: the latest main-thread message's input and cache tokens against the model's window from Claude Code's model catalog. With the [status-line meter](Status-line-meter) on, it uses Claude Code's own figure when that report is current. Right after a compaction the context is unknown and shows as `—`. See [Cost and context](Cost-and-context#context).
+ccdeck computes it from the transcript: the latest main-thread message's input and cache tokens against the model's window from Claude Code's model catalog (or Antigravity CLI's built-in model prefix table). With the [status-line meter](Status-line-meter) on, it uses Claude Code's own figure when that report is current. Right after a compaction the context is unknown and shows as `—`. See [Cost and context](Cost-and-context#context).
 
 ## Do I need the status-line meter?
 
 No. It is opt-in. Without it everything works from the transcripts. It adds Claude Code's own context and cost figures and your account's rate limits. See [Status-line meter](Status-line-meter).
 
-## What happens when Claude Code changes its file formats?
+## What happens when Claude Code or Antigravity CLI changes its file formats?
 
-The formats ccdeck reads are undocumented, so this can happen with any release. ccdeck ignores what it does not understand and counts the lines it skips; the visible symptoms are missing sessions, zero tokens or dashes. Run `ccdeck doctor` and look at `malformed and skipped`. See [Troubleshooting](Troubleshooting) and [Architecture](Architecture).
+The formats ccdeck reads are undocumented, so this can happen with any release. ccdeck ignores what it does not understand and counts the lines it skips; the visible symptoms are missing sessions, zero tokens or dashes. Run `ccdeck doctor` and look at `malformed and skipped` in both the Claude and Antigravity CLI sections. See [Troubleshooting](Troubleshooting) and [Architecture](Architecture).
 
-## Can I point it at another Claude directory or account?
+## Can I point it at another directory or account?
 
-Yes: `--claude-dir DIR`, or set `CLAUDE_CONFIG_DIR`. When ccdeck reads a directory other than `~/.claude`, it starts `claude` with `CLAUDE_CONFIG_DIR` set to it. See [Command line](Command-line) and [Resume, fork, new and focus](Resume-fork-new-and-focus).
+Yes: `--claude-dir DIR` (or `CLAUDE_CONFIG_DIR`) for Claude Code, and `--agy-dir DIR` (or `ANTIGRAVITY_CLI_DIR`) for Antigravity CLI. When ccdeck reads a non-default directory, it starts `claude` or `agy` with `CLAUDE_CONFIG_DIR` or `ANTIGRAVITY_CLI_DIR` set to it. See [Command line](Command-line) and [Resume, fork, new and focus](Resume-fork-new-and-focus).
 
 ## Can I change the keys, colours and layout?
 
-Yes, all three, in `~/.config/ccdeck/config.toml`. `ccdeck doctor` prints an example. See [Configuration](Configuration) and [Themes](Themes).
+Yes, in `$XDG_CONFIG_HOME/ccdeck/config.toml` (`~/.config/ccdeck/config.toml`), or interactively by pressing `,` to open the Settings overlay (with live preview for theme, layout, per-pane colour mode, typography, and resource status bar). Pressing `s` in Settings is the only config write ccdeck ever performs, saving atomically with mode `0600`. `ccdeck doctor` prints an example config. See [Configuration](Configuration) and [Themes](Themes).
 
 ## Where does it keep data?
 
-Only a cache of derived numbers at `~/.cache/ccdeck/` and, if you enable the meter, numbers-only reports at `~/.local/state/ccdeck/meter/`. Neither holds conversation text. See [Privacy and safety](Privacy-and-safety).
+Only a cache of derived numbers at `~/.cache/ccdeck/`, numbers-only meter reports at `~/.local/state/ccdeck/meter/` if you enable the meter, and `~/.config/ccdeck/config.toml` if you write one (or press `s` in `,` Settings). Neither the cache nor the meter holds conversation text. See [Privacy and safety](Privacy-and-safety).
 
 ## Why can I not resume a session that is running?
 
-Two Claude Code processes on one session would both write to its transcript. ccdeck focuses the running session instead (inside tmux), and lets you fork it once it has ended. See [Resume, fork, new and focus](Resume-fork-new-and-focus).
+Two CLI processes on one session would both write to its transcript. ccdeck focuses the running session instead (inside tmux), and lets you fork Claude Code sessions once they have ended. See [Resume, fork, new and focus](Resume-fork-new-and-focus).
 
 ## How do I try it without my own data?
 
-`ccdeck --demo`. It runs on invented sessions and reads nothing from the Claude directory. See [Quick start](Quick-start).
+`ccdeck --demo`. It runs on invented sessions (including live sessions and subagents) and reads nothing from your Claude or Antigravity CLI directories. See [Quick start](Quick-start).
 
 ## Is ccdeck an Anthropic product?
 

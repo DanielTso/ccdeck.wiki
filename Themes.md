@@ -1,41 +1,89 @@
 # Themes
 
-After this page you can pick a built-in theme, understand how ccdeck chooses between light and dark, define your own theme, and run without colour.
+After this page you can pick from 12 built-in themes, use the Settings overlay (`,`), configure per-pane colours and typography presets, define your own theme, and run without colour.
 
 ## Built-in themes
 
-| Name | Style |
-| --- | --- |
-| `ember` | Dark, warm. The default on a dark terminal |
-| `tidepool` | Dark, cool |
-| `paper` | Light. The default on a light terminal |
-| `contrast` | Black and white with saturated status colours |
+| Name | Mode | Style |
+| --- | --- | --- |
+| `ember` | dark | Warm; the default on a dark terminal |
+| `tidepool` | dark | Cool teal and slate |
+| `paper` | light | Warm light; the default on a light terminal |
+| `contrast` | dark | Black and white with saturated status colours |
+| `tokyo-night` | dark | Deep indigo with cool blue accents |
+| `catppuccin-mocha` | dark | Soft pastel tones on dark base |
+| `catppuccin-latte` | light | Soft pastel tones on light base |
+| `gruvbox-dark` | dark | Retro warm earth tones |
+| `dracula` | dark | Purple and cyan on dark charcoal |
+| `nord` | dark | Arctic blue-grey palette |
+| `rose-pine` | dark | Muted rose and pine on deep plum |
+| `solarized-light` | light | Classic warm cream light palette |
 
 The exact colours are in [`internal/tui/theme.go`](https://github.com/DanielTso/ccdeck/blob/main/internal/tui/theme.go).
 
-Pick one in any of three ways:
+Pick a theme in any of four ways:
 
 - press `T` to cycle through them (the status line names the theme);
+- press `,` to open the Settings overlay and step through themes with live preview;
 - set `theme = "paper"` in the [config file](Configuration);
 - run `ccdeck --theme contrast`. `--theme` overrides the config file.
 
 An unknown name is an error that lists the valid ones:
 
 ```text
-Error: --theme: unknown theme "nosuch" (have ember, tidepool, paper, contrast)
+Error: --theme: unknown theme "nosuch" (have ember, tidepool, paper, contrast, tokyo-night, catppuccin-mocha, gruvbox-dark, dracula, nord, rose-pine, catppuccin-latte, solarized-light)
 ```
 
 ## Light or dark
 
 With no theme set (neither `theme` in the config nor `--theme`), ccdeck asks the terminal for its background colour at start-up and uses `ember` on a dark background and `paper` on a light one. Until the terminal answers, and when it does not answer, `ember` is used. If your terminal does not report its background, set `theme = "paper"` yourself.
 
-Pressing `T` stops ccdeck following the terminal. `T` cycles through the built-ins first and then your own themes, in name order.
+Pressing `T` or picking a theme in `,` Settings stops ccdeck following the terminal. `T` cycles through the built-ins first and then your own themes, in name order.
 
 While colour is on, ccdeck also asks the terminal to use the theme's background and text colours for as long as it runs.
 
+## Settings overlay (`,`)
+
+Press `,` anywhere in the dashboard to open the interactive **Settings** overlay. When ccdeck is following your terminal background automatically, the `Theme` row displays `auto (<theme>)` (for example `auto (ember)` or `auto (paper)`). Stepping `Theme` left or right (`←`/`→`) pins the chosen theme and previews every change live across the dashboard.
+
+You can also adjust `Pane Color Mode`, `Live Layout`, `Live Panes`, `Preview Ratio`, `Show Preview`, and all `[typography]` and `[status_line]` options from the same overlay. Press `s` to save your preferences atomically to `$XDG_CONFIG_HOME/ccdeck/config.toml` (mode `0600`), or `esc` / `,` to close without writing to disk.
+
+## Per-pane colours
+
+Live panes and dashboard panels can be coloured individually under `[layout]` in `config.toml`:
+
+- `pane_color_mode`: `"palette"` (default; cycles `pane_1`..`pane_8` or custom `pane_colors`), `"by-source"` (distinguishes `claude` vs `agy`), `"by-project"` (hashes each project path), or `"uniform"`.
+- `pane_colors`: optional custom palette list for `pane_color_mode = "palette"`, using `#rgb`, `#rrggbb`, or ANSI numbers `0`..`255` (for example `pane_colors = ["#ff8800", "#00aaff"]`).
+- `[layout.panes.<slot>]`: per-slot overrides for `border`, `title`, and `badge`. Valid slots are `list`, `preview`, `usage_summary`, `usage_models`, and `live_1`..`live_16`.
+
+```toml
+[layout]
+pane_color_mode = "palette"
+pane_colors = ["#ff8800", "#00aaff"]
+
+[layout.panes.live_1]
+border = "#ff8800"
+title = "#ffffff"
+badge = "240"
+```
+
+## Typography
+
+Visual structure, glyphs, and transcript rendering are configured under `[typography]` (or toggled live in the `,` Settings overlay):
+
+```toml
+[typography]
+glyphs = "unicode"     # unicode, nerd, or ascii
+borders = "rounded"    # rounded, sharp, thick, or minimal
+density = "compact"    # compact or comfortable
+tab_style = "pill"     # pill, underline, or bracket
+italic = true          # allow italic text where the theme uses it
+markdown = true        # render Markdown in session transcripts
+```
+
 ## Defining a custom theme
 
-Add a `[themes.<name>]` table to the config file. `base` names the theme to start from, a built-in or another of your own; it defaults to `ember`. Every other key overrides one colour token.
+Add a `[themes.<name>]` table to the config file. `base` names the theme to start from, a built-in or another of your own; it defaults to `ember`. Every other key overrides one colour token. Your theme appears after the built-ins in the `T` cycle and can be selected with `theme = "<name>"` or `--theme <name>`.
 
 ```toml
 theme = "dusk"
@@ -46,8 +94,6 @@ accent = "#b0520e"       # "#rgb" or "#rrggbb"
 waiting = 208            # or an ANSI colour number, 0 to 255 (bare or quoted)
 gauge_high = "#c23a12"
 ```
-
-Your theme appears after the built-ins in the `T` cycle and can be selected with `theme = "<name>"` or `--theme <name>`.
 
 ### Colour formats
 
@@ -71,6 +117,7 @@ Anything else is an error that names the key, for example `key themes.dusk.accen
 | `busy`, `idle`, `waiting`, `ended`, `unknown` | One colour per session status |
 | `error` | Errors and failed tool results |
 | `gauge_low`, `gauge_mid`, `gauge_high` | The three steps of the context gauge (under 60%, 60% to 84%, 85% and over) |
+| `pane_1`..`pane_8` | The 8-colour pane palette used by `pane_color_mode = "palette"` |
 
 An unknown token is an error that lists the valid ones.
 
